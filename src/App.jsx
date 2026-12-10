@@ -17,8 +17,11 @@ import {
 } from 'lucide-react';
 import { photos, categories } from './data/photos';
 
+const BATCH_SIZE = 24;
+
 export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -57,7 +60,6 @@ export default function App() {
 
     const duration = 700;
     const startTime = performance.now();
-
     const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
     const step = (now) => {
@@ -77,6 +79,12 @@ export default function App() {
     scrollFrameRef.current = requestAnimationFrame(step);
   };
 
+  const handleSelectCategory = (cat) => {
+    setSelectedCategory(cat);
+    setVisibleCount(cat === 'All' ? BATCH_SIZE : photos.length);
+    setLightboxIndex(null);
+  };
+
   const formattedClock = currentTime.toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
@@ -89,6 +97,9 @@ export default function App() {
       ? photos
       : photos.filter((photo) => photo.category === selectedCategory);
 
+  const displayedPhotos = filteredPhotos.slice(0, visibleCount);
+  const hasMorePhotos = displayedPhotos.length < filteredPhotos.length;
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (lightboxIndex === null) return;
@@ -98,14 +109,14 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxIndex, filteredPhotos.length]);
+  }, [lightboxIndex, displayedPhotos.length]);
 
   const handleNext = () => {
-    setLightboxIndex((prev) => (prev + 1) % filteredPhotos.length);
+    setLightboxIndex((prev) => (prev + 1) % displayedPhotos.length);
   };
 
   const handlePrev = () => {
-    setLightboxIndex((prev) => (prev - 1 + filteredPhotos.length) % filteredPhotos.length);
+    setLightboxIndex((prev) => (prev - 1 + displayedPhotos.length) % displayedPhotos.length);
   };
 
   const projects = [
@@ -141,6 +152,7 @@ export default function App() {
             <img
               src="/AMCAM.png"
               alt="AMPhotography Logo"
+              decoding="async"
               className="h-7 w-7 object-cover rounded-full border border-zinc-800 group-hover:border-sky-400/60 transition-colors"
             />
             <span className="font-semibold tracking-tight text-sm text-white">
@@ -172,14 +184,15 @@ export default function App() {
       {/* Centered Banner Showcase + Minimalist Camera Specs */}
       <section className="relative z-10 max-w-[1440px] mx-auto px-5 py-7 border-b border-zinc-900/80 flex flex-col items-center justify-center gap-3.5">
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
+          transition={{ duration: 0.35, ease: 'easeOut' }}
           className="p-1.5 rounded-2xl bg-black border border-zinc-800/90 shadow-2xl"
         >
           <img
             src="/AMCAMBANNER.png"
             alt="AMPhotography Banner"
+            decoding="async"
             className="w-full max-w-[751px] h-auto object-contain rounded-xl"
           />
         </motion.div>
@@ -207,15 +220,15 @@ export default function App() {
               return (
                 <button
                   key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`relative px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 ${
+                  onClick={() => handleSelectCategory(cat)}
+                  className={`relative px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer ${
                     active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
                   {active && (
                     <motion.div
                       layoutId="activeFilterPill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      transition={{ type: 'spring', stiffness: 450, damping: 35 }}
                       className="absolute inset-0 bg-zinc-900 border border-zinc-700/80 rounded-lg"
                     />
                   )}
@@ -229,7 +242,7 @@ export default function App() {
           </div>
 
           <span className="text-[11px] font-mono text-zinc-500 hidden sm:inline">
-            SHOWING {filteredPhotos.length} OF {photos.length} CAPTURES
+            SHOWING {displayedPhotos.length} OF {filteredPhotos.length} CAPTURES
           </span>
         </div>
 
@@ -243,28 +256,27 @@ export default function App() {
             </p>
           </div>
         ) : (
-          <motion.div
-            layout
-            className="columns-1 sm:columns-2 md:columns-3 xl:columns-4 gap-4 space-y-4"
-          >
-            <AnimatePresence>
-              {filteredPhotos.map((photo, index) => (
+          <>
+            <div className="columns-1 sm:columns-2 md:columns-3 xl:columns-4 gap-4 space-y-4">
+              {displayedPhotos.map((photo, index) => (
                 <motion.div
-                  layout
                   key={photo.id}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  viewport={{ once: true, margin: '-30px' }}
-                  transition={{ duration: 0.35 }}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.28,
+                    delay: Math.min(index % BATCH_SIZE, 10) * 0.025,
+                    ease: 'easeOut',
+                  }}
                   onClick={() => setLightboxIndex(index)}
                   className="group relative break-inside-avoid rounded-xl overflow-hidden bg-zinc-950 border border-zinc-900 hover:border-zinc-700 cursor-pointer transition-colors"
                 >
                   <img
                     src={photo.src}
                     alt={photo.title}
-                    loading="lazy"
-                    className="w-full h-auto object-cover transform group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                    loading={index < 8 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    className="w-full h-auto object-cover transform group-hover:scale-[1.03] transition-transform duration-300 ease-out will-change-transform"
                   />
 
                   <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-between p-3.5">
@@ -288,24 +300,31 @@ export default function App() {
                   </div>
                 </motion.div>
               ))}
-            </AnimatePresence>
-          </motion.div>
+            </div>
+
+            {hasMorePhotos && (
+              <div className="mt-8 flex justify-center">
+                <button
+                  onClick={() => setVisibleCount((prev) => prev + BATCH_SIZE)}
+                  className="px-4 py-2 rounded-lg bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 hover:border-sky-400/50 text-xs font-mono text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  LOAD MORE ({filteredPhotos.length - displayedPhotos.length} REMAINING)
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
 
       {/* Sleek AMOLED About & Gear Section */}
       <section id="about" className="relative z-10 max-w-[1440px] mx-auto px-5 py-12">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="rounded-2xl bg-zinc-950 border border-zinc-900 p-6 md:p-8 grid md:grid-cols-12 gap-8 items-center"
-        >
+        <div className="rounded-2xl bg-zinc-950 border border-zinc-900 p-6 md:p-8 grid md:grid-cols-12 gap-8 items-center">
           <div className="md:col-span-3 flex justify-center">
             <img
               src="/AMCAM.png"
               alt="Arnold Mathew"
+              loading="lazy"
+              decoding="async"
               className="rounded-full border border-zinc-800 w-40 md:w-48 h-40 md:h-48 object-cover bg-black"
             />
           </div>
@@ -347,7 +366,7 @@ export default function App() {
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
       </section>
 
       {/* Compact Ecosystem Links */}
@@ -362,20 +381,15 @@ export default function App() {
         </div>
 
         <div className="grid md:grid-cols-3 gap-4">
-          {projects.map((site, idx) => {
+          {projects.map((site) => {
             const Icon = site.icon;
             return (
-              <motion.a
+              <a
                 key={site.name}
                 href={site.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: idx * 0.08 }}
-                whileHover={{ y: -3 }}
-                className={`group block p-5 rounded-xl bg-zinc-950 border border-zinc-900 ${site.accent} transition-all`}
+                className={`group block p-5 rounded-xl bg-zinc-950 border border-zinc-900 ${site.accent} hover:-translate-y-0.5 transition-all duration-200`}
               >
                 <div className="flex items-center justify-between mb-3">
                   <div className="p-2 rounded-lg bg-black border border-zinc-800">
@@ -388,7 +402,7 @@ export default function App() {
                 <span className="inline-block mt-3 text-[11px] font-mono text-zinc-500 group-hover:text-zinc-200 transition-colors">
                   {site.url.replace('https://', '')} →
                 </span>
-              </motion.a>
+              </a>
             );
           })}
         </div>
@@ -398,7 +412,13 @@ export default function App() {
       <footer className="relative z-10 border-t border-zinc-900 bg-black py-6 px-5">
         <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
           <div className="flex items-center gap-2.5">
-            <img src="/AMCAM.png" alt="AMPhotography Logo" className="w-5 h-5 rounded-full object-cover" />
+            <img
+              src="/AMCAM.png"
+              alt="AMPhotography Logo"
+              loading="lazy"
+              decoding="async"
+              className="w-5 h-5 rounded-full object-cover"
+            />
             <span>
               © {new Date().getFullYear()} <strong className="text-zinc-300">AMPhotography</strong> •
               Created & Photographed by <strong className="text-zinc-300">Arnold Mathew</strong>
@@ -438,17 +458,18 @@ export default function App() {
 
       {/* True Black Full-Screen Lightbox */}
       <AnimatePresence>
-        {lightboxIndex !== null && filteredPhotos[lightboxIndex] && (
+        {lightboxIndex !== null && displayedPhotos[lightboxIndex] && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
             className="fixed inset-0 z-50 bg-black/98 flex items-center justify-center p-4 md:p-8"
             onClick={() => setLightboxIndex(null)}
           >
             <button
               onClick={() => setLightboxIndex(null)}
-              className="absolute top-5 right-5 p-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white transition-colors z-50"
+              className="absolute top-5 right-5 p-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white transition-colors z-50 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -458,13 +479,13 @@ export default function App() {
                 e.stopPropagation();
                 handlePrev();
               }}
-              className="absolute left-4 md:left-6 p-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white transition-colors z-50"
+              className="absolute left-4 md:left-6 p-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white transition-colors z-50 cursor-pointer"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
 
             <motion.div
-              key={filteredPhotos[lightboxIndex].id}
+              key={displayedPhotos[lightboxIndex].id}
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
@@ -473,16 +494,17 @@ export default function App() {
               className="max-w-6xl max-h-[90vh] flex flex-col items-center"
             >
               <img
-                src={filteredPhotos[lightboxIndex].src}
-                alt={filteredPhotos[lightboxIndex].title}
+                src={displayedPhotos[lightboxIndex].src}
+                alt={displayedPhotos[lightboxIndex].title}
+                decoding="async"
                 className="max-h-[78vh] w-auto object-contain rounded-lg border border-zinc-900"
               />
               <div className="mt-3 text-center">
                 <h3 className="text-base font-semibold text-white">
-                  {filteredPhotos[lightboxIndex].title}
+                  {displayedPhotos[lightboxIndex].title}
                 </h3>
                 <p className="text-[11px] font-mono text-sky-400 mt-0.5">
-                  {filteredPhotos[lightboxIndex].category} • {filteredPhotos[lightboxIndex].specs}
+                  {displayedPhotos[lightboxIndex].category} • {displayedPhotos[lightboxIndex].specs}
                 </p>
               </div>
             </motion.div>
@@ -492,7 +514,7 @@ export default function App() {
                 e.stopPropagation();
                 handleNext();
               }}
-              className="absolute right-4 md:right-6 p-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white transition-colors z-50"
+              className="absolute right-4 md:right-6 p-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white transition-colors z-50 cursor-pointer"
             >
               <ChevronRight className="w-5 h-5" />
             </button>

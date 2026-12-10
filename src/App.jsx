@@ -1,0 +1,504 @@
+﻿import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Aperture,
+  Maximize2,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Plane,
+  Bike,
+  CloudSun,
+  Sparkles,
+  FolderOpen,
+  ZoomIn,
+  ArrowUp
+} from 'lucide-react';
+import { photos, categories } from './data/photos';
+
+export default function App() {
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const scrollFrameRef = useRef(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowScrollTop(window.scrollY > 350);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (scrollFrameRef.current) {
+        cancelAnimationFrame(scrollFrameRef.current);
+      }
+    };
+  }, []);
+
+  const scrollToTop = () => {
+    if (scrollFrameRef.current) {
+      cancelAnimationFrame(scrollFrameRef.current);
+    }
+
+    const startY = window.scrollY;
+    if (startY <= 0) return;
+
+    const duration = 700;
+    const startTime = performance.now();
+
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+    const step = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = easeOutCubic(progress);
+
+      window.scrollTo(0, Math.round(startY * (1 - eased)));
+
+      if (progress < 1) {
+        scrollFrameRef.current = requestAnimationFrame(step);
+      } else {
+        scrollFrameRef.current = null;
+      }
+    };
+
+    scrollFrameRef.current = requestAnimationFrame(step);
+  };
+
+  const formattedClock = currentTime.toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+
+  const filteredPhotos =
+    selectedCategory === 'All'
+      ? photos
+      : photos.filter((photo) => photo.category === selectedCategory);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (lightboxIndex === null) return;
+      if (e.key === 'Escape') setLightboxIndex(null);
+      if (e.key === 'ArrowRight') handleNext();
+      if (e.key === 'ArrowLeft') handlePrev();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [lightboxIndex, filteredPhotos.length]);
+
+  const handleNext = () => {
+    setLightboxIndex((prev) => (prev + 1) % filteredPhotos.length);
+  };
+
+  const handlePrev = () => {
+    setLightboxIndex((prev) => (prev - 1 + filteredPhotos.length) % filteredPhotos.length);
+  };
+
+  const projects = [
+    {
+      name: 'AeroAM',
+      url: 'https://aeroam.onrender.com',
+      desc: 'Aviation tracking, aircraft spotting logs, and aerospace telemetry.',
+      icon: Plane,
+      accent: 'hover:border-sky-500/40 text-sky-400',
+    },
+    {
+      name: 'AMVelo',
+      url: 'https://amvelo.onrender.com',
+      desc: 'Cycling routes, ride analytics, and endurance performance hub.',
+      icon: Bike,
+      accent: 'hover:border-emerald-500/40 text-emerald-400',
+    },
+    {
+      name: 'AMWeather',
+      url: 'https://amweather.onrender.com',
+      desc: 'Live meteorological data, forecasts, and atmospheric conditions.',
+      icon: CloudSun,
+      accent: 'hover:border-amber-500/40 text-amber-400',
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-black text-zinc-100 relative overflow-x-hidden">
+      {/* AMOLED Top Bar with Centered Small Monospace Clock */}
+      <header className="sticky top-0 z-40 backdrop-blur-md bg-black/85 border-b border-zinc-900">
+        <div className="max-w-[1440px] mx-auto px-5 h-14 grid grid-cols-3 items-center gap-4">
+          <a href="#" className="flex items-center gap-2.5 group justify-self-start">
+            <img
+              src="/AMCAM.png"
+              alt="AMPhotography Logo"
+              className="h-7 w-7 object-cover rounded-full border border-zinc-800 group-hover:border-sky-400/60 transition-colors"
+            />
+            <span className="font-semibold tracking-tight text-sm text-white">
+              AMPhotography
+            </span>
+          </a>
+
+          <div
+            aria-label="Current time"
+            className="justify-self-center px-2.5 py-1 rounded-md bg-zinc-950 border border-zinc-800/90 font-mono text-[11px] tracking-wider text-zinc-200 tabular-nums"
+          >
+            {formattedClock}
+          </div>
+
+          <nav className="hidden md:flex items-center gap-6 text-xs font-mono text-zinc-400 justify-self-end">
+            <a href="#gallery" className="hover:text-white transition-colors">
+              GALLERY [{photos.length}]
+            </a>
+            <a href="#about" className="hover:text-white transition-colors">
+              GEAR & ABOUT
+            </a>
+            <a href="#network" className="hover:text-white transition-colors">
+              NETWORK
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      {/* Centered Banner Showcase + Minimalist Camera Specs */}
+      <section className="relative z-10 max-w-[1440px] mx-auto px-5 py-7 border-b border-zinc-900/80 flex flex-col items-center justify-center gap-3.5">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+          className="p-1.5 rounded-2xl bg-black border border-zinc-800/90 shadow-2xl"
+        >
+          <img
+            src="/AMCAMBANNER.png"
+            alt="AMPhotography Banner"
+            className="w-full max-w-[751px] h-auto object-contain rounded-xl"
+          />
+        </motion.div>
+
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-mono text-zinc-400">
+          <span className="text-zinc-200">LUMIX FZ82D</span>
+          <span className="text-zinc-700">•</span>
+          <span>60x ZOOM (20–1200mm)</span>
+          <span className="text-zinc-700">•</span>
+          <span>f/2.8–5.9</span>
+        </div>
+      </section>
+
+      {/* Dense 4-Column Desktop Gallery Section */}
+      <section id="gallery" className="relative z-10 max-w-[1440px] mx-auto px-5 py-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {categories.map((cat) => {
+              const active = selectedCategory === cat;
+              const count =
+                cat === 'All'
+                  ? photos.length
+                  : photos.filter((p) => p.category === cat).length;
+
+              return (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`relative px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 ${
+                    active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {active && (
+                    <motion.div
+                      layoutId="activeFilterPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 bg-zinc-900 border border-zinc-700/80 rounded-lg"
+                    />
+                  )}
+                  <span className="relative z-10">{cat}</span>
+                  <span className="relative z-10 text-[11px] font-mono text-sky-400">
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="text-[11px] font-mono text-zinc-500 hidden sm:inline">
+            SHOWING {filteredPhotos.length} OF {photos.length} CAPTURES
+          </span>
+        </div>
+
+        {photos.length === 0 ? (
+          <div className="text-center py-16 rounded-2xl bg-zinc-950 border border-zinc-900 max-w-lg mx-auto px-6">
+            <FolderOpen className="w-9 h-9 text-sky-400 mx-auto mb-3" />
+            <h3 className="text-base font-semibold text-white">No Photos Found Yet</h3>
+            <p className="text-zinc-400 text-xs mt-1.5 leading-relaxed">
+              Drop your category folders inside <code className="text-sky-400">public\photos\</code> and
+              they will automatically appear here.
+            </p>
+          </div>
+        ) : (
+          <motion.div
+            layout
+            className="columns-1 sm:columns-2 md:columns-3 xl:columns-4 gap-4 space-y-4"
+          >
+            <AnimatePresence>
+              {filteredPhotos.map((photo, index) => (
+                <motion.div
+                  layout
+                  key={photo.id}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  viewport={{ once: true, margin: '-30px' }}
+                  transition={{ duration: 0.35 }}
+                  onClick={() => setLightboxIndex(index)}
+                  className="group relative break-inside-avoid rounded-xl overflow-hidden bg-zinc-950 border border-zinc-900 hover:border-zinc-700 cursor-pointer transition-colors"
+                >
+                  <img
+                    src={photo.src}
+                    alt={photo.title}
+                    loading="lazy"
+                    className="w-full h-auto object-cover transform group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                  />
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-between p-3.5">
+                    <div className="flex justify-end">
+                      <span className="p-1.5 rounded-md bg-black/80 border border-zinc-800 text-zinc-200">
+                        <Maximize2 className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-sky-400">
+                        {photo.category}
+                      </span>
+                      <h3 className="text-sm font-semibold text-white leading-snug">
+                        {photo.title}
+                      </h3>
+                      <div className="mt-1 text-[10px] text-zinc-400 font-mono">
+                        {photo.specs}
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </section>
+
+      {/* Sleek AMOLED About & Gear Section */}
+      <section id="about" className="relative z-10 max-w-[1440px] mx-auto px-5 py-12">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="rounded-2xl bg-zinc-950 border border-zinc-900 p-6 md:p-8 grid md:grid-cols-12 gap-8 items-center"
+        >
+          <div className="md:col-span-3 flex justify-center">
+            <img
+              src="/AMCAM.png"
+              alt="Arnold Mathew"
+              className="rounded-full border border-zinc-800 w-40 md:w-48 h-40 md:h-48 object-cover bg-black"
+            />
+          </div>
+
+          <div className="md:col-span-9 space-y-4">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest text-sky-400">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>About AMPhotography</span>
+            </div>
+
+            <h2 className="text-2xl md:text-3xl font-bold text-white">
+              Created & Photographed by Arnold Mathew
+            </h2>
+
+            <p className="text-zinc-400 text-sm leading-relaxed max-w-3xl">
+              Every photograph on <span className="text-white font-medium">AMPhotography</span> was
+              captured and curated by <span className="text-white font-medium">Arnold Mathew</span>.
+              Built around the <span className="text-sky-400">Panasonic Lumix FZ82D</span>, this
+              collection spans 20mm wide-angle scenes to 1200mm superzoom captures of commercial
+              aircraft, wildlife, and the night sky.
+            </p>
+
+            <div className="grid grid-cols-3 gap-3 max-w-xl pt-1">
+              <div className="p-3 rounded-lg bg-black border border-zinc-900">
+                <div className="text-[10px] font-mono text-zinc-500">BODY</div>
+                <div className="text-xs font-semibold text-white mt-0.5">Lumix DC-FZ82D</div>
+              </div>
+              <div className="p-3 rounded-lg bg-black border border-zinc-900">
+                <div className="text-[10px] font-mono text-zinc-500">ZOOM RANGE</div>
+                <div className="text-xs font-semibold text-white mt-0.5 flex items-center gap-1">
+                  <ZoomIn className="w-3.5 h-3.5 text-sky-400" /> 20–1200mm (60x)
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-black border border-zinc-900">
+                <div className="text-[10px] font-mono text-zinc-500">APERTURE</div>
+                <div className="text-xs font-semibold text-white mt-0.5 flex items-center gap-1">
+                  <Aperture className="w-3.5 h-3.5 text-sky-400" /> f/2.8 – f/5.9
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* Compact Ecosystem Links */}
+      <section id="network" className="relative z-10 max-w-[1440px] mx-auto px-5 pb-16">
+        <div className="mb-5 flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-mono uppercase tracking-widest text-sky-400">
+              AM Network
+            </span>
+            <h2 className="text-xl font-bold text-white">More Websites by Arnold Mathew</h2>
+          </div>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-4">
+          {projects.map((site, idx) => {
+            const Icon = site.icon;
+            return (
+              <motion.a
+                key={site.name}
+                href={site.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.35, delay: idx * 0.08 }}
+                whileHover={{ y: -3 }}
+                className={`group block p-5 rounded-xl bg-zinc-950 border border-zinc-900 ${site.accent} transition-all`}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="p-2 rounded-lg bg-black border border-zinc-800">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 text-zinc-500 group-hover:text-white transition-colors" />
+                </div>
+                <h3 className="text-base font-semibold text-white">{site.name}</h3>
+                <p className="text-xs text-zinc-400 mt-1 leading-relaxed">{site.desc}</p>
+                <span className="inline-block mt-3 text-[11px] font-mono text-zinc-500 group-hover:text-zinc-200 transition-colors">
+                  {site.url.replace('https://', '')} →
+                </span>
+              </motion.a>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Minimalist AMOLED Footer */}
+      <footer className="relative z-10 border-t border-zinc-900 bg-black py-6 px-5">
+        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
+          <div className="flex items-center gap-2.5">
+            <img src="/AMCAM.png" alt="AMPhotography Logo" className="w-5 h-5 rounded-full object-cover" />
+            <span>
+              © {new Date().getFullYear()} <strong className="text-zinc-300">AMPhotography</strong> •
+              Created & Photographed by <strong className="text-zinc-300">Arnold Mathew</strong>
+            </span>
+          </div>
+          <div className="flex items-center gap-5 font-mono text-[11px]">
+            <a href="https://aeroam.onrender.com" target="_blank" rel="noreferrer" className="hover:text-sky-400 transition-colors">
+              AeroAM
+            </a>
+            <a href="https://amvelo.onrender.com" target="_blank" rel="noreferrer" className="hover:text-emerald-400 transition-colors">
+              AMVelo
+            </a>
+            <a href="https://amweather.onrender.com" target="_blank" rel="noreferrer" className="hover:text-amber-400 transition-colors">
+              AMWeather
+            </a>
+          </div>
+        </div>
+      </footer>
+
+      {/* Minimalist Floating Back-to-Top Button */}
+      <AnimatePresence>
+        {showScrollTop && (
+          <motion.button
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.2 }}
+            whileTap={{ scale: 0.92 }}
+            onClick={scrollToTop}
+            aria-label="Scroll back to top"
+            className="fixed bottom-6 right-6 z-40 p-2.5 rounded-lg bg-zinc-950/90 backdrop-blur-md border border-zinc-800 hover:border-sky-400/60 text-zinc-400 hover:text-white shadow-lg transition-colors cursor-pointer"
+          >
+            <ArrowUp className="w-4 h-4" />
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      {/* True Black Full-Screen Lightbox */}
+      <AnimatePresence>
+        {lightboxIndex !== null && filteredPhotos[lightboxIndex] && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/98 flex items-center justify-center p-4 md:p-8"
+            onClick={() => setLightboxIndex(null)}
+          >
+            <button
+              onClick={() => setLightboxIndex(null)}
+              className="absolute top-5 right-5 p-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white transition-colors z-50"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePrev();
+              }}
+              className="absolute left-4 md:left-6 p-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white transition-colors z-50"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <motion.div
+              key={filteredPhotos[lightboxIndex].id}
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-6xl max-h-[90vh] flex flex-col items-center"
+            >
+              <img
+                src={filteredPhotos[lightboxIndex].src}
+                alt={filteredPhotos[lightboxIndex].title}
+                className="max-h-[78vh] w-auto object-contain rounded-lg border border-zinc-900"
+              />
+              <div className="mt-3 text-center">
+                <h3 className="text-base font-semibold text-white">
+                  {filteredPhotos[lightboxIndex].title}
+                </h3>
+                <p className="text-[11px] font-mono text-sky-400 mt-0.5">
+                  {filteredPhotos[lightboxIndex].category} • {filteredPhotos[lightboxIndex].specs}
+                </p>
+              </div>
+            </motion.div>
+
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleNext();
+              }}
+              className="absolute right-4 md:right-6 p-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white transition-colors z-50"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

@@ -279,7 +279,7 @@ export default function App() {
     <div className="min-h-screen bg-black text-zinc-100 relative overflow-x-hidden">
       {/* AMOLED Top Bar with Centered Small Monospace Clock */}
       <header className="sticky top-0 z-40 backdrop-blur-md bg-black/85 border-b border-zinc-900">
-        <div className="max-w-[1440px] mx-auto px-5 h-14 grid grid-cols-3 items-center gap-4">
+        <div className="w-full px-4 sm:px-6 lg:px-8 h-14 grid grid-cols-3 items-center gap-4">
           <a href="#" className="flex items-center gap-2.5 group justify-self-start">
             <img
               src="/AMCAM.png"
@@ -314,7 +314,7 @@ export default function App() {
       </header>
 
       {/* Centered Banner Showcase + Minimalist Camera Specs */}
-      <section className="relative z-10 max-w-[1440px] mx-auto px-5 py-7 border-b border-zinc-900/80 flex flex-col items-center justify-center gap-3.5">
+      <section className="relative z-10 w-full px-4 sm:px-6 lg:px-8 py-7 border-b border-zinc-900/80 flex flex-col items-center justify-center gap-3.5">
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -339,7 +339,7 @@ export default function App() {
       </section>
 
       {/* Dense 4-Column Desktop Gallery Section */}
-      <section id="gallery" className="relative z-10 max-w-[1440px] mx-auto px-5 py-8">
+      <section id="gallery" className="relative z-10 w-full px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div className="flex flex-wrap items-center gap-1.5">
             {categories.map((cat) => {
@@ -419,7 +419,7 @@ export default function App() {
       </section>
 
       {/* Sleek AMOLED About & Gear Section */}
-      <section id="about" className="relative z-10 max-w-[1440px] mx-auto px-5 py-12">
+      <section id="about" className="relative z-10 w-full px-4 sm:px-6 lg:px-8 py-12">
         <div className="rounded-2xl bg-zinc-950 border border-zinc-900 p-6 md:p-8 grid md:grid-cols-12 gap-8 items-center">
           <div className="md:col-span-3 flex justify-center">
             <img
@@ -472,7 +472,7 @@ export default function App() {
       </section>
 
       {/* Compact Ecosystem Links */}
-      <section id="network" className="relative z-10 max-w-[1440px] mx-auto px-5 pb-16">
+      <section id="network" className="relative z-10 w-full px-4 sm:px-6 lg:px-8 pb-16">
         <div className="mb-5 flex items-center justify-between">
           <div>
             <span className="text-[11px] font-mono uppercase tracking-widest text-sky-400">
@@ -626,3 +626,4 @@ export default function App() {
     </div>
   );
 }
+

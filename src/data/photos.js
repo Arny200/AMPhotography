@@ -1,34 +1,61 @@
-﻿// Automatically scans all subfolders inside public/photos/
-const imageModules = import.meta.glob('/public/photos/**/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}');
+﻿import { customPhotoOrder, customCategoryOrder } from './photoOrder';
 
-const folderSet = new Set();
-const generatedPhotos = [];
-let idCounter = 1;
+const modules = import.meta.glob('/public/photos/*/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
 
-for (const path of Object.keys(imageModules)) {
-  // Remove '/public' so the browser can load '/photos/CategoryName/image.jpg'
-  const cleanSrc = path.replace('/public', '');
-  const parts = cleanSrc.split('/'); // ["", "photos", "CategoryName", "filename.jpg"]
-
-  const category = parts.length >= 4 ? parts[2] : 'Uncategorized';
-  const rawFileName = parts[parts.length - 1];
-
-  // Turns "boeing_737_landing.jpg" into "Boeing 737 Landing"
-  const cleanTitle = rawFileName
+const rawPhotos = Object.entries(modules).map(([path, url]) => {
+  const parts = path.split('/');
+  const category = parts[parts.length - 2];
+  const fileName = parts[parts.length - 1];
+  const title = fileName
     .replace(/\.[^/.]+$/, '')
     .replace(/[-_]+/g, ' ')
-    .replace(/\b\w/g, (char) => char.toUpperCase());
+    .trim();
 
-  folderSet.add(category);
+  return {
+    id: path,
+    src: url,
+    fileName,
+    title,
+    category,
+    specs: 'LUMIX DC-FZ82D • 20–1200mm',
+  };
+});
 
-  generatedPhotos.push({
-    id: idCounter++,
-    src: cleanSrc,
-    title: cleanTitle,
-    category: category,
-    specs: "Lumix DC-FZ82D",
-  });
-}
+export const photos = [...rawPhotos].sort((a, b) => {
+  if (a.category !== b.category) {
+    const catA = customCategoryOrder.indexOf(a.category);
+    const catB = customCategoryOrder.indexOf(b.category);
+    if (catA !== -1 && catB !== -1) return catA - catB;
+    if (catA !== -1) return -1;
+    if (catB !== -1) return 1;
+    return a.category.localeCompare(b.category);
+  }
 
-export const photos = generatedPhotos;
-export const categories = ["All", ...Array.from(folderSet).sort()];
+  const orderList = customPhotoOrder[a.category] || [];
+  const indexA = orderList.findIndex((name) => name.toLowerCase() === a.fileName.toLowerCase());
+  const indexB = orderList.findIndex((name) => name.toLowerCase() === b.fileName.toLowerCase());
+
+  if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+  if (indexA !== -1) return -1;
+  if (indexB !== -1) return 1;
+
+  return a.fileName.localeCompare(b.fileName, undefined, { numeric: true });
+});
+
+const detectedCategories = Array.from(new Set(photos.map((p) => p.category)));
+
+export const categories = [
+  'All',
+  ...detectedCategories.sort((a, b) => {
+    const idxA = customCategoryOrder.indexOf(a);
+    const idxB = customCategoryOrder.indexOf(b);
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+    return a.localeCompare(b);
+  }),
+];

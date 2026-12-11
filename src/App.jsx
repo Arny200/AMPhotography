@@ -19,9 +19,135 @@ import { photos, categories } from './data/photos';
 
 const BATCH_SIZE = 24;
 
+function GalleryPhotoCard({ photo, index, isNewlyRevealed, onOpen }) {
+  const [isReady, setIsReady] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const imgRef = useRef(null);
+
+  useEffect(() => {
+    setIsReady(false);
+    setHasError(false);
+
+    const img = imgRef.current;
+    if (!img) return;
+
+    let cancelled = false;
+
+    const markReady = () => {
+      if (cancelled) return;
+      if (typeof img.decode === 'function') {
+        img
+          .decode()
+          .then(() => {
+            if (!cancelled) setIsReady(true);
+          })
+          .catch(() => {
+            if (!cancelled) setIsReady(true);
+          });
+      } else {
+        setIsReady(true);
+      }
+    };
+
+    if (img.complete) {
+      if (img.naturalWidth > 0) {
+        markReady();
+      } else {
+        setHasError(true);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [photo.src]);
+
+  const handleLoad = () => {
+    const img = imgRef.current;
+    if (img && img.naturalWidth === 0) {
+      setHasError(true);
+      return;
+    }
+    if (img && typeof img.decode === 'function') {
+      img
+        .decode()
+        .then(() => setIsReady(true))
+        .catch(() => setIsReady(true));
+    } else {
+      setIsReady(true);
+    }
+  };
+
+  const handleError = () => {
+    setHasError(true);
+    setIsReady(true);
+  };
+
+  const batchOffset = isNewlyRevealed ? index % BATCH_SIZE : Math.min(index, 8);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: 0.36,
+        delay: Math.min(batchOffset, 12) * 0.025,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      onClick={() => onOpen(index)}
+      className="group relative break-inside-avoid rounded-xl overflow-hidden bg-zinc-950 border border-zinc-900 hover:border-zinc-700 cursor-pointer transition-colors min-h-[180px]"
+    >
+      {!isReady && !hasError && (
+        <div className="w-full h-56 bg-zinc-950 animate-pulse" />
+      )}
+
+      {hasError ? (
+        <div className="w-full h-52 flex flex-col items-center justify-center p-4 text-center bg-zinc-950 text-zinc-500">
+          <span className="text-[11px] font-mono text-zinc-400">{photo.title}</span>
+          <span className="text-[10px] font-mono text-zinc-600 mt-1">IMAGE UNAVAILABLE</span>
+        </div>
+      ) : (
+        <img
+          ref={imgRef}
+          src={photo.src}
+          alt={photo.title}
+          loading={index < 12 || isNewlyRevealed ? 'eager' : 'lazy'}
+          decoding="async"
+          onLoad={handleLoad}
+          onError={handleError}
+          className={`w-full h-auto object-cover transition-all duration-300 ease-out group-hover:scale-[1.025] ${
+            isReady ? 'opacity-100' : 'opacity-0 absolute inset-0 pointer-events-none'
+          }`}
+        />
+      )}
+
+      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-between p-3.5">
+        <div className="flex justify-end">
+          <span className="p-1.5 rounded-md bg-black/80 border border-zinc-800 text-zinc-200">
+            <Maximize2 className="w-3.5 h-3.5" />
+          </span>
+        </div>
+
+        <div>
+          <span className="text-[10px] font-mono uppercase tracking-wider text-sky-400">
+            {photo.category}
+          </span>
+          <h3 className="text-sm font-semibold text-white leading-snug">
+            {photo.title}
+          </h3>
+          <div className="mt-1 text-[10px] text-zinc-400 font-mono">
+            {photo.specs}
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
+  const [previousVisibleCount, setPreviousVisibleCount] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -81,8 +207,14 @@ export default function App() {
 
   const handleSelectCategory = (cat) => {
     setSelectedCategory(cat);
+    setPreviousVisibleCount(0);
     setVisibleCount(cat === 'All' ? BATCH_SIZE : photos.length);
     setLightboxIndex(null);
+  };
+
+  const handleLoadMore = () => {
+    setPreviousVisibleCount(visibleCount);
+    setVisibleCount((prev) => prev + BATCH_SIZE);
   };
 
   const formattedClock = currentTime.toLocaleTimeString([], {
@@ -259,57 +391,27 @@ export default function App() {
           <>
             <div className="columns-1 sm:columns-2 md:columns-3 xl:columns-4 gap-4 space-y-4">
               {displayedPhotos.map((photo, index) => (
-                <motion.div
+                <GalleryPhotoCard
                   key={photo.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: 0.28,
-                    delay: Math.min(index % BATCH_SIZE, 10) * 0.025,
-                    ease: 'easeOut',
-                  }}
-                  onClick={() => setLightboxIndex(index)}
-                  className="group relative break-inside-avoid rounded-xl overflow-hidden bg-zinc-950 border border-zinc-900 hover:border-zinc-700 cursor-pointer transition-colors"
-                >
-                  <img
-                    src={photo.src}
-                    alt={photo.title}
-                    loading={index < 8 ? 'eager' : 'lazy'}
-                    decoding="async"
-                    className="w-full h-auto object-cover transform group-hover:scale-[1.03] transition-transform duration-300 ease-out will-change-transform"
-                  />
-
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-between p-3.5">
-                    <div className="flex justify-end">
-                      <span className="p-1.5 rounded-md bg-black/80 border border-zinc-800 text-zinc-200">
-                        <Maximize2 className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-
-                    <div>
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-sky-400">
-                        {photo.category}
-                      </span>
-                      <h3 className="text-sm font-semibold text-white leading-snug">
-                        {photo.title}
-                      </h3>
-                      <div className="mt-1 text-[10px] text-zinc-400 font-mono">
-                        {photo.specs}
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
+                  photo={photo}
+                  index={index}
+                  isNewlyRevealed={previousVisibleCount > 0 && index >= previousVisibleCount}
+                  onOpen={setLightboxIndex}
+                />
               ))}
             </div>
 
             {hasMorePhotos && (
               <div className="mt-8 flex justify-center">
-                <button
-                  onClick={() => setVisibleCount((prev) => prev + BATCH_SIZE)}
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.16, ease: 'easeOut' }}
+                  onClick={handleLoadMore}
                   className="px-4 py-2 rounded-lg bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 hover:border-sky-400/50 text-xs font-mono text-zinc-300 hover:text-white transition-colors cursor-pointer"
                 >
                   LOAD MORE ({filteredPhotos.length - displayedPhotos.length} REMAINING)
-                </button>
+                </motion.button>
               </div>
             )}
           </>

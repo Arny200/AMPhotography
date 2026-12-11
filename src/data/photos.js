@@ -1,23 +1,15 @@
-﻿import { customPhotoOrder, customCategoryOrder } from './photoOrder';
+﻿import { manifestPhotos } from './photosManifest';
+import { customPhotoOrder, customCategoryOrder } from './photoOrder';
 
-const modules = import.meta.glob('/public/photos/*/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
-
-const rawPhotos = Object.entries(modules).map(([path, url]) => {
-  const parts = path.split('/');
-  const category = parts[parts.length - 2];
-  const fileName = parts[parts.length - 1];
+const rawPhotos = manifestPhotos.map(({ category, fileName, src }) => {
   const title = fileName
     .replace(/\.[^/.]+$/, '')
     .replace(/[-_]+/g, ' ')
     .trim();
 
   return {
-    id: path,
-    src: url,
+    id: `${category}/${fileName}`,
+    src,
     fileName,
     title,
     category,

@@ -162,9 +162,9 @@ export default function App() {
 
   useEffect(() => {
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.05,
       smoothWheel: true,
-      wheelMultiplier: 1.05,
+      wheelMultiplier: 1.25,
       touchMultiplier: 1.4,
     });
     lenisRef.current = lenis;
@@ -641,3 +641,4 @@ export default function App() {
     </div>
   );
 }
+

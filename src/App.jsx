@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { photos, categories } from './data/photos';
 
-const BATCH_SIZE = 20;
+const BATCH_SIZE = 16;
 
 function GalleryPhotoCard({ photo, index, isNewlyRevealed, onOpen }) {
   const [isReady, setIsReady] = useState(false);
@@ -84,13 +84,13 @@ function GalleryPhotoCard({ photo, index, isNewlyRevealed, onOpen }) {
     setIsReady(true);
   };
 
+  const fadeDelayMs = isNewlyRevealed ? `${Math.min(index % BATCH_SIZE, 8) * 30}ms` : '0ms';
+
   return (
     <div
       onClick={() => onOpen(index)}
-      style={{
-        transitionDelay: isNewlyRevealed ? `${Math.min(index % BATCH_SIZE, 10) * 25}ms` : '0ms',
-      }}
-      className="group relative break-inside-avoid rounded-xl overflow-hidden bg-zinc-950 border border-zinc-900 hover:border-zinc-700 cursor-pointer transition-colors min-h-[180px]"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 280px' }}
+      className="group relative break-inside-avoid rounded-xl overflow-hidden bg-zinc-950 border border-zinc-900 hover:border-zinc-700 cursor-pointer transition-colors duration-300 min-h-[180px]"
     >
       {!isReady && !hasError && (
         <div className="w-full h-56 bg-zinc-950 animate-pulse" />
@@ -106,17 +106,23 @@ function GalleryPhotoCard({ photo, index, isNewlyRevealed, onOpen }) {
           ref={imgRef}
           src={photo.src}
           alt={photo.title}
-          loading={index < 10 || isNewlyRevealed ? 'eager' : 'lazy'}
+          loading={index < 8 || isNewlyRevealed ? 'eager' : 'lazy'}
           decoding="async"
           onLoad={handleLoad}
           onError={handleError}
-          className={`w-full h-auto object-cover transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.02] ${
-            isReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 absolute inset-0 pointer-events-none'
+          style={{
+            transitionProperty: 'opacity, transform',
+            transitionDuration: isReady ? '450ms, 550ms' : '450ms, 550ms',
+            transitionTimingFunction: 'ease-out, cubic-bezier(0.22, 1, 0.36, 1)',
+            transitionDelay: isReady ? `${fadeDelayMs}, 0ms` : '0ms, 0ms',
+          }}
+          className={`w-full h-auto object-cover transform-gpu group-hover:scale-[1.035] ${
+            isReady ? 'opacity-100' : 'opacity-0 absolute inset-0 pointer-events-none'
           }`}
         />
       )}
 
-      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-between p-3.5">
+      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 ease-out flex flex-col justify-between p-3.5">
         <div className="flex justify-end">
           <span className="p-1.5 rounded-md bg-black/80 border border-zinc-800 text-zinc-200">
             <Maximize2 className="w-3.5 h-3.5" />
@@ -150,10 +156,10 @@ export default function App() {
 
   useEffect(() => {
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.09,
       smoothWheel: true,
       wheelMultiplier: 1.15,
-      touchMultiplier: 1.4,
+      touchMultiplier: 1.35,
     });
     lenisRef.current = lenis;
 

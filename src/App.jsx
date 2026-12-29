@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { photos, categories } from './data/photos';
 
-const BATCH_SIZE = 24;
+const BATCH_SIZE = 20;
 
 function GalleryPhotoCard({ photo, index, isNewlyRevealed, onOpen }) {
   const [isReady, setIsReady] = useState(false);
@@ -84,24 +84,12 @@ function GalleryPhotoCard({ photo, index, isNewlyRevealed, onOpen }) {
     setIsReady(true);
   };
 
-  const batchOffset = isNewlyRevealed ? index % BATCH_SIZE : Math.min(index, 8);
-  const isAboveFoldInitial = !isNewlyRevealed && index < 8;
-
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 18 }}
-      {...(isAboveFoldInitial
-        ? { animate: { opacity: 1, y: 0 } }
-        : {
-            whileInView: { opacity: 1, y: 0 },
-            viewport: { once: true, amount: 'some' },
-          })}
-      transition={{
-        duration: 0.45,
-        delay: Math.min(batchOffset, 10) * 0.03,
-        ease: [0.22, 1, 0.36, 1],
-      }}
+    <div
       onClick={() => onOpen(index)}
+      style={{
+        transitionDelay: isNewlyRevealed ? `${Math.min(index % BATCH_SIZE, 10) * 25}ms` : '0ms',
+      }}
       className="group relative break-inside-avoid rounded-xl overflow-hidden bg-zinc-950 border border-zinc-900 hover:border-zinc-700 cursor-pointer transition-colors min-h-[180px]"
     >
       {!isReady && !hasError && (
@@ -118,12 +106,12 @@ function GalleryPhotoCard({ photo, index, isNewlyRevealed, onOpen }) {
           ref={imgRef}
           src={photo.src}
           alt={photo.title}
-          loading={index < 12 || isNewlyRevealed ? 'eager' : 'lazy'}
+          loading={index < 10 || isNewlyRevealed ? 'eager' : 'lazy'}
           decoding="async"
           onLoad={handleLoad}
           onError={handleError}
-          className={`w-full h-auto object-cover transition-all duration-500 ease-out group-hover:scale-[1.025] ${
-            isReady ? 'opacity-100' : 'opacity-0 absolute inset-0 pointer-events-none'
+          className={`w-full h-auto object-cover transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.02] ${
+            isReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 absolute inset-0 pointer-events-none'
           }`}
         />
       )}
@@ -147,7 +135,7 @@ function GalleryPhotoCard({ photo, index, isNewlyRevealed, onOpen }) {
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -162,9 +150,9 @@ export default function App() {
 
   useEffect(() => {
     const lenis = new Lenis({
-      lerp: 0.05,
+      lerp: 0.085,
       smoothWheel: true,
-      wheelMultiplier: 1.25,
+      wheelMultiplier: 1.15,
       touchMultiplier: 1.4,
     });
     lenisRef.current = lenis;
@@ -200,7 +188,7 @@ export default function App() {
 
   const scrollToTop = () => {
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(0, { duration: 1.0 });
+      lenisRef.current.scrollTo(0, { duration: 0.9 });
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -279,7 +267,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-black text-zinc-100 relative overflow-x-hidden">
       {/* AMOLED Top Bar with Centered Small Monospace Clock */}
-      <header className="sticky top-0 z-40 backdrop-blur-md bg-black/85 border-b border-zinc-900">
+      <header className="sticky top-0 z-40 bg-black/95 border-b border-zinc-900">
         <div className="w-full px-4 sm:px-6 lg:px-8 h-14 grid grid-cols-3 items-center gap-4">
           <a href="#" className="flex items-center gap-2.5 group justify-self-start">
             <img
@@ -319,7 +307,7 @@ export default function App() {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
           className="p-1.5 rounded-2xl bg-black border border-zinc-800/90 shadow-2xl"
         >
           <img
@@ -404,15 +392,12 @@ export default function App() {
 
             {hasMorePhotos && (
               <div className="mt-8 flex justify-center">
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
-                  transition={{ duration: 0.16, ease: 'easeOut' }}
+                <button
                   onClick={handleLoadMore}
-                  className="px-4 py-2 rounded-lg bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 hover:border-sky-400/50 text-xs font-mono text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 hover:border-sky-400/50 text-xs font-mono text-zinc-300 hover:text-white active:scale-[0.98] transition-all cursor-pointer"
                 >
                   LOAD MORE ({filteredPhotos.length - displayedPhotos.length} REMAINING)
-                </motion.button>
+                </button>
               </div>
             )}
           </>
@@ -420,14 +405,7 @@ export default function App() {
       </section>
 
       {/* Sleek AMOLED About & Gear Section */}
-      <motion.section
-        id="about"
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 'some' }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 w-full px-4 sm:px-6 lg:px-8 py-12"
-      >
+      <section id="about" className="relative z-10 w-full px-4 sm:px-6 lg:px-8 py-12">
         <div className="rounded-2xl bg-zinc-950 border border-zinc-900 p-6 md:p-8 grid md:grid-cols-12 gap-8 items-center">
           <div className="md:col-span-3 flex justify-center">
             <img
@@ -477,17 +455,10 @@ export default function App() {
             </div>
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* Compact Ecosystem Links */}
-      <motion.section
-        id="network"
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 'some' }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 w-full px-4 sm:px-6 lg:px-8 pb-16"
-      >
+      <section id="network" className="relative z-10 w-full px-4 sm:px-6 lg:px-8 pb-16">
         <div className="mb-5 flex items-center justify-between">
           <div>
             <span className="text-[11px] font-mono uppercase tracking-widest text-sky-400">
@@ -523,7 +494,7 @@ export default function App() {
             );
           })}
         </div>
-      </motion.section>
+      </section>
 
       {/* Minimalist AMOLED Footer */}
       <footer className="relative z-10 border-t border-zinc-900 bg-black py-6 px-4 sm:px-6 lg:px-8">
@@ -566,7 +537,7 @@ export default function App() {
             whileTap={{ scale: 0.92 }}
             onClick={scrollToTop}
             aria-label="Scroll back to top"
-            className="fixed bottom-6 right-6 z-40 p-2.5 rounded-lg bg-zinc-950/90 backdrop-blur-md border border-zinc-800 hover:border-sky-400/60 text-zinc-400 hover:text-white shadow-lg transition-colors cursor-pointer"
+            className="fixed bottom-6 right-6 z-40 p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-sky-400/60 text-zinc-400 hover:text-white shadow-lg transition-colors cursor-pointer"
           >
             <ArrowUp className="w-4 h-4" />
           </motion.button>
@@ -641,4 +612,3 @@ export default function App() {
     </div>
   );
 }
-

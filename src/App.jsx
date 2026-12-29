@@ -1,5 +1,6 @@
 ﻿import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Lenis from 'lenis';
 import {
   Aperture,
   Maximize2,
@@ -84,14 +85,20 @@ function GalleryPhotoCard({ photo, index, isNewlyRevealed, onOpen }) {
   };
 
   const batchOffset = isNewlyRevealed ? index % BATCH_SIZE : Math.min(index, 8);
+  const isAboveFoldInitial = !isNewlyRevealed && index < 8;
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 18 }}
+      {...(isAboveFoldInitial
+        ? { animate: { opacity: 1, y: 0 } }
+        : {
+            whileInView: { opacity: 1, y: 0 },
+            viewport: { once: true, amount: 'some' },
+          })}
       transition={{
-        duration: 0.36,
-        delay: Math.min(batchOffset, 12) * 0.025,
+        duration: 0.45,
+        delay: Math.min(batchOffset, 10) * 0.03,
         ease: [0.22, 1, 0.36, 1],
       }}
       onClick={() => onOpen(index)}
@@ -115,7 +122,7 @@ function GalleryPhotoCard({ photo, index, isNewlyRevealed, onOpen }) {
           decoding="async"
           onLoad={handleLoad}
           onError={handleError}
-          className={`w-full h-auto object-cover transition-all duration-300 ease-out group-hover:scale-[1.025] ${
+          className={`w-full h-auto object-cover transition-all duration-500 ease-out group-hover:scale-[1.025] ${
             isReady ? 'opacity-100' : 'opacity-0 absolute inset-0 pointer-events-none'
           }`}
         />
@@ -151,7 +158,30 @@ export default function App() {
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const scrollFrameRef = useRef(null);
+  const lenisRef = useRef(null);
+
+  useEffect(() => {
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      wheelMultiplier: 1.05,
+      touchMultiplier: 1.4,
+    });
+    lenisRef.current = lenis;
+
+    let rafId;
+    function raf(time) {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    }
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -168,41 +198,12 @@ export default function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (scrollFrameRef.current) {
-        cancelAnimationFrame(scrollFrameRef.current);
-      }
-    };
-  }, []);
-
   const scrollToTop = () => {
-    if (scrollFrameRef.current) {
-      cancelAnimationFrame(scrollFrameRef.current);
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { duration: 1.0 });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-
-    const startY = window.scrollY;
-    if (startY <= 0) return;
-
-    const duration = 700;
-    const startTime = performance.now();
-    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-
-    const step = (now) => {
-      const elapsed = now - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased = easeOutCubic(progress);
-
-      window.scrollTo(0, Math.round(startY * (1 - eased)));
-
-      if (progress < 1) {
-        scrollFrameRef.current = requestAnimationFrame(step);
-      } else {
-        scrollFrameRef.current = null;
-      }
-    };
-
-    scrollFrameRef.current = requestAnimationFrame(step);
   };
 
   const handleSelectCategory = (cat) => {
@@ -316,9 +317,9 @@ export default function App() {
       {/* Centered Banner Showcase + Minimalist Camera Specs */}
       <section className="relative z-10 w-full px-4 sm:px-6 lg:px-8 py-7 border-b border-zinc-900/80 flex flex-col items-center justify-center gap-3.5">
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: 'easeOut' }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           className="p-1.5 rounded-2xl bg-black border border-zinc-800/90 shadow-2xl"
         >
           <img
@@ -419,7 +420,14 @@ export default function App() {
       </section>
 
       {/* Sleek AMOLED About & Gear Section */}
-      <section id="about" className="relative z-10 w-full px-4 sm:px-6 lg:px-8 py-12">
+      <motion.section
+        id="about"
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 'some' }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 w-full px-4 sm:px-6 lg:px-8 py-12"
+      >
         <div className="rounded-2xl bg-zinc-950 border border-zinc-900 p-6 md:p-8 grid md:grid-cols-12 gap-8 items-center">
           <div className="md:col-span-3 flex justify-center">
             <img
@@ -469,10 +477,17 @@ export default function App() {
             </div>
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* Compact Ecosystem Links */}
-      <section id="network" className="relative z-10 w-full px-4 sm:px-6 lg:px-8 pb-16">
+      <motion.section
+        id="network"
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 'some' }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 w-full px-4 sm:px-6 lg:px-8 pb-16"
+      >
         <div className="mb-5 flex items-center justify-between">
           <div>
             <span className="text-[11px] font-mono uppercase tracking-widest text-sky-400">
@@ -508,11 +523,11 @@ export default function App() {
             );
           })}
         </div>
-      </section>
+      </motion.section>
 
       {/* Minimalist AMOLED Footer */}
-      <footer className="relative z-10 border-t border-zinc-900 bg-black py-6 px-5">
-        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
+      <footer className="relative z-10 border-t border-zinc-900 bg-black py-6 px-4 sm:px-6 lg:px-8">
+        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
           <div className="flex items-center gap-2.5">
             <img
               src="/AMCAM.png"
@@ -626,4 +641,3 @@ export default function App() {
     </div>
   );
 }
-
